@@ -1,0 +1,239 @@
+{
+  "info": {
+    "name": "ESP32 WiFi Provisioning",
+    "description": "Colección de endpoints para el sistema de aprovisionamiento WiFi del ESP32.\n\nBase URL por defecto: http://192.168.4.1 (modo AP)\n\nPara modo STA, cambiar la variable {{base_url}} a la IP asignada por el router.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "esp32-wifi-provisioning"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://192.168.4.1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Portal Web",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/",
+          "host": ["{{base_url}}"],
+          "path": [""]
+        },
+        "description": "Obtiene la página HTML del portal cautivo con el formulario de configuración WiFi."
+      },
+      "response": []
+    },
+    {
+      "name": "Escanear Redes WiFi",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has networks array', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('success');",
+              "    pm.expect(jsonData).to.have.property('networks');",
+              "    pm.expect(jsonData.networks).to.be.an('array');",
+              "});",
+              "",
+              "pm.test('Each network has required fields', function () {",
+              "    var jsonData = pm.response.json();",
+              "    if (jsonData.networks.length > 0) {",
+              "        var net = jsonData.networks[0];",
+              "        pm.expect(net).to.have.property('ssid');",
+              "        pm.expect(net).to.have.property('rssi');",
+              "        pm.expect(net).to.have.property('secure');",
+              "        pm.expect(net).to.have.property('channel');",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/scan",
+          "host": ["{{base_url}}"],
+          "path": ["scan"]
+        },
+        "description": "Escanea las redes WiFi disponibles. Puede tardar 2-5 segundos."
+      },
+      "response": []
+    },
+    {
+      "name": "Conectar a Red WiFi",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has success field', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('success');",
+              "});",
+              "",
+              "pm.test('If connected, has IP', function () {",
+              "    var jsonData = pm.response.json();",
+              "    if (jsonData.success) {",
+              "        pm.expect(jsonData).to.have.property('ip');",
+              "        pm.expect(jsonData.ip).to.not.be.empty;",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "ssid",
+              "value": "MiRedWiFi",
+              "description": "Nombre de la red WiFi (requerido)"
+            },
+            {
+              "key": "password",
+              "value": "MiPassword123",
+              "description": "Contraseña de la red (opcional para redes abiertas)"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/connect",
+          "host": ["{{base_url}}"],
+          "path": ["connect"]
+        },
+        "description": "Guarda credenciales en NVS e intenta conexión WiFi. Timeout: 15 segundos."
+      },
+      "response": []
+    },
+    {
+      "name": "Estado del Dispositivo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has connection status', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('connected');",
+              "    pm.expect(jsonData).to.have.property('ssid');",
+              "    pm.expect(jsonData).to.have.property('ip');",
+              "    pm.expect(jsonData).to.have.property('mac');",
+              "    pm.expect(jsonData).to.have.property('uptime');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/status",
+          "host": ["{{base_url}}"],
+          "path": ["status"]
+        },
+        "description": "Retorna el estado actual del dispositivo incluyendo conexión, IP, RSSI, MAC y uptime."
+      },
+      "response": []
+    },
+    {
+      "name": "Información del Dispositivo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response has device info', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('device');",
+              "    pm.expect(jsonData).to.have.property('firmware');",
+              "    pm.expect(jsonData).to.have.property('mac');",
+              "    pm.expect(jsonData).to.have.property('freeHeap');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/info",
+          "host": ["{{base_url}}"],
+          "path": ["info"]
+        },
+        "description": "Retorna información técnica del dispositivo: modelo, firmware, MAC, memoria libre, tamaño de flash."
+      },
+      "response": []
+    },
+    {
+      "name": "Restablecer Configuración",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Reset confirmed', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.success).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/reset",
+          "host": ["{{base_url}}"],
+          "path": ["reset"]
+        },
+        "description": "Borra las credenciales WiFi de NVS y reinicia el ESP32 en modo AP. El dispositivo se reiniciará en ~3 segundos."
+      },
+      "response": []
+    }
+  ]
+}
